@@ -58,3 +58,4 @@ Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL rite
 - 0x5C0 (dzesēšanas temp. 90 °C) pa I-bus: rādītājs nekustas → temperatūra nāk pa P-bus.
 - **Spidometrs, kalibrēts (D5 tone → 3. tapa):** 213 Hz → 0x460 = 50,5; 426 Hz → 101,0; 639 Hz → 151,2 km/h. Lineārs, **4,22 Hz uz km/h**. Komanda `K<kmh>`.
 - Bulta pēc 15 s turēšanas (ar 4,22 Hz/km/h): 50 → 52, 100 → 102, 150 → 152. Pastāvīgi +2 km/h (spidometri ar nolūku rāda nedaudz vairāk). Iepriekšējā 'dažāda kļūda' = bulta nepaspēja nostāties 6 s laikā.
+- Korekcija ieslēgta: K<kmh> sūta kmh-2, lai bulta rāda precīzi (K100 → MIU 0x03D0 = 97,6 km/h, bulta ~100).

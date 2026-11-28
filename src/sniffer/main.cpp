@@ -364,11 +364,16 @@ static void setSpeed() {
   long kmh = Serial.parseInt();
   if (kmh <= 0) { noTone(SPEED_PIN); Serial.println(F("# Speed output D5: off")); return; }
   if (kmh > 260) kmh = 260;
+  // Needle correction: the needle reads a constant +2 km/h over the speed the
+  // MIU calculates (measured 50/100/150 -> 52/102/152), so send 2 km/h less.
+  long shown = kmh;
+  kmh -= 2;
+  if (kmh < 1) kmh = 1;
   unsigned int hz = (unsigned int)(kmh * 422L / 100L);  // 4.22 Hz per km/h (calibrated via 0x460)
   if (hz < 31) hz = 31;
   tone(SPEED_PIN, hz);
-  Serial.print(F("# Speed output D5: ")); Serial.print(kmh);
-  Serial.print(F(" km/h = ")); Serial.print(hz); Serial.println(F(" Hz"));
+  Serial.print(F("# Speed output D5: needle ")); Serial.print(shown);
+  Serial.print(F(" km/h (MIU ")); Serial.print(kmh); Serial.print(F(" km/h) = ")); Serial.print(hz); Serial.println(F(" Hz"));
 }
 
 static void rawRequest() {
