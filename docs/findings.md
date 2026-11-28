@@ -52,3 +52,5 @@ Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL rite
 - **0x410 apgaismojums: STRĀDĀ** (28.11.). `80 46 00 18 00 ..` = tumšs, `80 FD 00 18 00 ..` = gaišs. b1..b2 = DIMM 0x4600..0xFD00 (Liljemark).
 - Pilns I-bus apraksts: docs/ref-ibus-liljemark.txt (Tomi Liljemark, 9-3 I-bus; arhīva kopija).
 - **0x4A0 b2 bit0 = aizmugurējais miglas lukturis: STRĀDĀ.** b2 = 04 (LEFT) un 02 (RIGHT) pēc Liljemark neko neiededz.
+- **0x4A0 b2 bit5 (0x20) = LABAIS pagrieziens, bit6 (0x40) = KREISAIS** (apstiprināts pa vienam, 28.11.). Biti 1..4 un 7 neko neiededz. Atšķiras no Liljemark 9-3 apraksta.
+- **0x410 b3..b4 = gaismas sensors**: 0x1800 = tumšs (odometra LCD blāvs), 0x2C00 = gaišs (LCD spilgts). b1..b2 regulē bultas/skalas atsevišķi.
