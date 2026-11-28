@@ -48,13 +48,15 @@ psutil.cpu_percent(None)
 disk0, net0 = psutil.disk_io_counters(), psutil.net_io_counters()
 t0 = time.time()
 cpu_avg, blink, last_speed, last_doors, last_sig, tick = 0.0, False, -1, -1, -1, 0
+disk_until = net_until = 0.0
 print("Running. Ctrl+C to stop.")
 start = time.time()
 try:
     while not args.seconds or time.time() - start < args.seconds:
         time.sleep(0.25)
         tick += 1
-        blink = not blink
+        if tick % 2 == 0:
+            blink = not blink  # 0.5 s on, 0.5 s off, like a real indicator
         now = time.time(); dt = now - t0; t0 = now
         disk, net = psutil.disk_io_counters(), psutil.net_io_counters()
         disk_bps = (disk.read_bytes + disk.write_bytes - disk0.read_bytes - disk0.write_bytes) / dt
@@ -76,10 +78,14 @@ try:
         if doors != last_doors:
             cmd(f"T320 80 {doors:02X} 00 00 00 00 00 00"); last_doors = doors
 
+        # Keep an indicator blinking steadily for 2 s after the last activity,
+        # so it looks like a real turn signal instead of random flicker.
+        if disk_bps > args.disk_mb * 1e6: disk_until = now + 2
+        if net_bps > args.net_kb * 1e3: net_until = now + 2
         sig = 0
-        if disk_bps > args.disk_mb * 1e6 and blink:
+        if now < disk_until and blink:
             sig |= 0x40  # left
-        if net_bps > args.net_kb * 1e3 and blink:
+        if now < net_until and blink:
             sig |= 0x20  # right
         if cpu_avg > 90:
             sig |= 0x01  # rear fog

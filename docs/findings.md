@@ -73,7 +73,7 @@ WIS: fuel level sender signal on pin 4 (0.5–3.7 V), sender ground on pin 10. O
 | 0x4A0 | byte 2 bit 5 (`80 00 20 ..`) | **confirmed: RIGHT turn indicator** |
 | 0x4A0 | byte 2 bit 6 (`80 00 40 ..`) | **confirmed: LEFT turn indicator** |
 | 0x4A0 | byte 2 bits 1–4, 7 | nothing (Liljemark's 9-3 LEFT/RIGHT bits 2/1 do not apply here) |
-| 0x320 | `80 7C 00 00 00 00 00 00` | **confirmed: all doors + trunk shown open**. Per Liljemark byte 1: bit 6 FL, 5 FR, 4 RL, 3 RR, 2 trunk, 7 locked (single bits not yet tested) |
+| 0x320 | `80 7C 00 00 00 00 00 00` | **confirmed: all doors + trunk shown open**. Byte 1, **single bits confirmed**: bit 6 front left (driver, LHD), bit 5 front right, bit 4 rear left, bit 3 rear right, bit 2 trunk (bit 7 locked per Liljemark, not tested) |
 | 0x320 | byte 4 = 40 (bulb) | nothing |
 | 0x3B0 | `80 76 74 B8 ..` (park lights) | nothing |
 | 0x5C0 | `00 82 03 F9 ..` (coolant 90 °C) | nothing: coolant and rpm come from the ECM on the P-bus |
