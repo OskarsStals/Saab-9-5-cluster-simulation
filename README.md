@@ -86,7 +86,22 @@ python tools/session.py COM10 4 1 n 1 "T410 80 FD 00 2C 00 00 00 00" 3 T 1   # f
 python tools/session.py COM10 4 1 n 1 "T4A0 80 00 40 00 00 00 00 00" 5 T 1   # left indicator
 python tools/session.py COM10 F3700 1                                        # fuel full (then cycle ignition)
 python tools/session.py COM10 K100 15 K0 1                                   # needle at 100 km/h
+python tools/pcstats.py COM10                                                # live PC stats (see below)
 ```
+
+## Live PC stats
+
+`tools/pcstats.py` (needs `pip install psutil pyserial`) turns the cluster into a PC monitor:
+
+| Cluster | Shows |
+|---|---|
+| speedometer | CPU load (0-100 % → 0-100 km/h, `--scale` to change) |
+| doors + trunk | RAM usage as a bar graph (FL 20 %, FR 40 %, RL 60 %, RR 80 %, trunk 95 %) |
+| left indicator | blinks on disk activity |
+| right indicator | blinks on network activity |
+| rear fog lamp | CPU above 90 % |
+
+This adds kilometres to the odometer while it runs (see below).
 
 ## Things to know
 
