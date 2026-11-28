@@ -1,0 +1,13 @@
+8A 00 04 22 80 00 00 00
+142307	STD 6AA	8	9A 00 04 22 80 00 00 00
+142450	STD 6AA	8	BA 00 04 02 84 04 00 04
+# Saab 9-5 MIU sniffer
+# MCP2515 found, CS = D9
+# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,
+#   l = listen-only, n = normal (ACK), p = bit-rate probe,
+#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,
+#   v = print all / changes only, F<mV> = fuel output D6, h = help
+# Bit rate 47.619 (I-bus) kbit/s, mode: listen-only
+241	STD 6AA	8	1A 00 04 22 80 00 00 00
+>>> F0
+# Fuel output D6: 0 mV (PWM average)

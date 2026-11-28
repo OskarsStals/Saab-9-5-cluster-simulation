@@ -139,7 +139,7 @@ static void printHelp() {
   Serial.println(F("# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,"));
   Serial.println(F("#   l = listen-only, n = normal (ACK), p = bit-rate probe,"));
   Serial.println(F("#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,"));
-  Serial.println(F("#   v = print all / changes only, h = help"));
+  Serial.println(F("#   v = print all / changes only, F<mV> = fuel output D6, h = help"));
 }
 
 static void printFrame(uint32_t id, uint8_t len, const uint8_t *buf) {
@@ -301,6 +301,17 @@ static uint8_t hexNib(char c) {
   return 255;
 }
 
+// Fuel sender emulation: "F<mV>" + newline sets the average voltage on D6
+// (PWM, 980 Hz, 0-5000 mV) that drives MIU pin 4 (fuel level signal).
+static const uint8_t FUEL_PIN = 6;
+static void setFuel() {
+  long mv = Serial.parseInt();
+  if (mv < 0) mv = 0;
+  if (mv > 5000) mv = 5000;
+  analogWrite(FUEL_PIN, (uint8_t)(mv * 255L / 5000L));
+  Serial.print(F("# Fuel output D6: ")); Serial.print(mv); Serial.println(F(" mV (PWM average)"));
+}
+
 static void rawRequest() {
   char line[48]; uint8_t n = 0; unsigned long t = millis();
   while (millis() - t < 2000 && n < sizeof(line) - 1) {
@@ -420,6 +431,7 @@ static void handleCommand(char c) {
     case 'n': normalMode = true; applySpeed(); break;
     case 'p': probeSpeeds(); break;
     case 's': printSummary(); break;
+    case 'F': setFuel(); break;
     case 'v': printAll = !printAll; Serial.print(F("# Print all frames: ")); Serial.println(printAll ? F("on") : F("off (changes only)")); break;
     case 'x': rawRequest(); break;
     case 'S': didScan(); break;

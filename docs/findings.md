@@ -22,6 +22,13 @@ Barošana 12 V uz 1+2, masa 18. Žurnāli: logs/20261128-215905.log (bez ACK), n
 Hipotēze: 0x630 b0 0F = devēja kļūda (pārrauts), 03 = derīgs signāls; 0x460 b0 augšējais nibls 3 = brīdinājums.
 3,3 V varbūt nozīmē "tukšs" (augstāks spriegums = tukšāks?). Jāmēģina ~1-1,5 V.
 
+## Spidometrs no riteņa ātruma ieejas (3. tapa), 28.11.2026
+Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL riteņa ātrums), ne 4.
+- Spidometrs rāda **230 km/h** pie 980 Hz → ~4,26 Hz uz km/h (linearitāte vēl jāpārbauda). Impulsu platums neietekmē.
+- **0x460 b3..b4 = ātrums x10**: `33 00 00 08 FF 00 7F FF` → 0x08FF = 2303 → 230,3 km/h. APSTIPRINĀTS (sakrīt ar pikkupossu 9-3).
+- **0x640 nobraukums aug**: ~6,3 vienības/s = 63 m/s ≈ 230 km/h. Panelis skaita nobraukumu no riteņa ieejas, un tas glabājas panelī (≈ +8 km šajā testā).
+- 0x630 palika 0F → 4. tapa šajā testā nebija pievienota.
+
 ## Avoti
 - https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (9-3 I-bus, 0x460)
 - https://github.com/kveilands/BlueSaab/blob/master/SaabCan.h (0x290 stūres pogas, 0x6A1 IHU statuss)
