@@ -139,7 +139,7 @@ static void printHelp() {
   Serial.println(F("# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,"));
   Serial.println(F("#   l = listen-only, n = normal (ACK), p = bit-rate probe,"));
   Serial.println(F("#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,"));
-  Serial.println(F("#   v = all/changes, F<mV> = fuel D6, T<id> <hex> = send every 100 ms (T = clear), h = help"));
+  Serial.println(F("#   v = all/changes, F<mV> = fuel D6, K<kmh> = speed D5, T<id> <hex> = every 100 ms, h = help"));
 }
 
 static void printFrame(uint32_t id, uint8_t len, const uint8_t *buf) {
@@ -356,6 +356,21 @@ static void sendPeriodic() {
     if (periodic[k].on) can->sendMsgBuf(periodic[k].id, 0, 8, periodic[k].data);
 }
 
+// Speedometer: "K<km/h>" + newline puts a square wave on D5 for MIU pin 3
+// (rear-left wheel speed input). Measured: 980 Hz = 230 km/h. 0 = off.
+// tone() cannot go below 31 Hz (~7 km/h).
+static const uint8_t SPEED_PIN = 5;
+static void setSpeed() {
+  long kmh = Serial.parseInt();
+  if (kmh <= 0) { noTone(SPEED_PIN); Serial.println(F("# Speed output D5: off")); return; }
+  if (kmh > 260) kmh = 260;
+  unsigned int hz = (unsigned int)(kmh * 980L / 230L);
+  if (hz < 31) hz = 31;
+  tone(SPEED_PIN, hz);
+  Serial.print(F("# Speed output D5: ")); Serial.print(kmh);
+  Serial.print(F(" km/h = ")); Serial.print(hz); Serial.println(F(" Hz"));
+}
+
 static void rawRequest() {
   char line[48]; uint8_t n = 0; unsigned long t = millis();
   while (millis() - t < 2000 && n < sizeof(line) - 1) {
@@ -477,6 +492,7 @@ static void handleCommand(char c) {
     case 's': printSummary(); break;
     case 'F': setFuel(); break;
     case 'T': setPeriodic(); break;
+    case 'K': setSpeed(); break;
     case 'v': printAll = !printAll; Serial.print(F("# Print all frames: ")); Serial.println(printAll ? F("on") : F("off (changes only)")); break;
     case 'x': rawRequest(); break;
     case 'S': didScan(); break;
