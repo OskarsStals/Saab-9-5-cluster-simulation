@@ -357,14 +357,14 @@ static void sendPeriodic() {
 }
 
 // Speedometer: "K<km/h>" + newline puts a square wave on D5 for MIU pin 3
-// (rear-left wheel speed input). Measured: 980 Hz = 230 km/h. 0 = off.
+// (rear-left wheel speed input). Calibrated 28.11.: 4.22 Hz per km/h. 0 = off.
 // tone() cannot go below 31 Hz (~7 km/h).
 static const uint8_t SPEED_PIN = 5;
 static void setSpeed() {
   long kmh = Serial.parseInt();
   if (kmh <= 0) { noTone(SPEED_PIN); Serial.println(F("# Speed output D5: off")); return; }
   if (kmh > 260) kmh = 260;
-  unsigned int hz = (unsigned int)(kmh * 980L / 230L);
+  unsigned int hz = (unsigned int)(kmh * 422L / 100L);  // 4.22 Hz per km/h (calibrated via 0x460)
   if (hz < 31) hz = 31;
   tone(SPEED_PIN, hz);
   Serial.print(F("# Speed output D5: ")); Serial.print(kmh);
