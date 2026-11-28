@@ -40,6 +40,7 @@ Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL rite
 - b3..b4 = **rādītā vērtība** (stipri slāpēta). Pēc aizdedzes (+15) izslēgšanas/ieslēgšanas pie 2,0 V: b3..b4 = 0x009F = 159, rādītājs uz **1/4**.
   Tad pie 0,5 V b3..b4 krīt ļoti lēni (9F → 9A ~35 s). Bez aizdedzes cikla rādītājs praktiski nekustas.
 - Ātrais nolasījums notiek, ieslēdzot aizdedzi.
+- **3,7 V + aizdedzes cikls → rādītājs PILNS** (apstiprināts 28.11.). 2,0 V → 1/4 (159). Tukšs ≈ 0,5 V.
 - b0: 0F = devējs atvienots, 0C/03/00 = dažādi stāvokļi (aizdedzes brīdī 03).
 - PWM bez RC filtra der (nolasījums ±10-20).
 
