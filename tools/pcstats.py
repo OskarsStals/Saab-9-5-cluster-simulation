@@ -20,7 +20,7 @@ import psutil, serial
 ap = argparse.ArgumentParser()
 ap.add_argument("port")
 ap.add_argument("--scale", type=float, default=1.0, help="km/h per CPU percent")
-ap.add_argument("--disk-mb", type=float, default=1.0, help="MB/s that counts as disk activity")
+ap.add_argument("--disk-mb", type=float, default=50.0, help="MB/s that counts as disk activity")
 ap.add_argument("--seconds", type=float, default=0, help="stop after this many seconds (0 = run until Ctrl+C)")
 ap.add_argument("--net-kb", type=float, default=50.0, help="kB/s that counts as network activity")
 args = ap.parse_args()
