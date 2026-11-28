@@ -56,8 +56,11 @@ static unsigned long modeStartMs = 0;
 // does not know this ID, so it only acknowledges it and otherwise ignores it.
 static const uint32_t PROBE_ID = 0x7F0;
 
-struct Seen { uint32_t id; uint16_t count; uint8_t dlc; };
+struct Seen { uint32_t id; uint16_t count; uint8_t dlc; uint8_t data[8]; };
 static Seen seen[40];
+// Changes-only output (default): a frame is printed only when its ID is new or
+// its data differs from the last frame with that ID. 'v' toggles printing all.
+static bool printAll = false;
 static uint8_t seenCount = 0;
 
 static void writeReg(uint8_t addr, uint8_t val) {
@@ -98,11 +101,21 @@ static void applySpeed() {
   modeStartMs = millis();
 }
 
-static void remember(uint32_t id, uint8_t dlc) {
+// Returns true when the frame is new or changed (worth printing).
+static bool remember(uint32_t id, uint8_t dlc, const uint8_t *buf) {
   for (uint8_t i = 0; i < seenCount; i++) {
-    if (seen[i].id == id) { if (seen[i].count < 65535) seen[i].count++; return; }
+    if (seen[i].id == id) {
+      if (seen[i].count < 65535) seen[i].count++;
+      bool changed = seen[i].dlc != dlc || memcmp(seen[i].data, buf, dlc) != 0;
+      seen[i].dlc = dlc; memcpy(seen[i].data, buf, dlc);
+      return changed;
+    }
   }
-  if (seenCount < sizeof(seen) / sizeof(seen[0])) seen[seenCount++] = {id, 1, dlc};
+  if (seenCount < sizeof(seen) / sizeof(seen[0])) {
+    Seen &e = seen[seenCount++];
+    e.id = id; e.count = 1; e.dlc = dlc; memcpy(e.data, buf, dlc);
+  }
+  return true;
 }
 
 static void printSummary() {
@@ -112,7 +125,13 @@ static void printSummary() {
     Serial.print(ext ? F("#  EXT 0x") : F("#  STD 0x"));
     Serial.print(seen[i].id & 0x1FFFFFFFUL, HEX);
     Serial.print(F("  dlc=")); Serial.print(seen[i].dlc);
-    Serial.print(F("  count=")); Serial.println(seen[i].count);
+    Serial.print(F("  count=")); Serial.print(seen[i].count);
+    Serial.print(F("  last="));
+    for (uint8_t b = 0; b < seen[i].dlc; b++) {
+      if (seen[i].data[b] < 0x10) Serial.print('0');
+      Serial.print(seen[i].data[b], HEX); Serial.print(' ');
+    }
+    Serial.println();
   }
 }
 
@@ -120,7 +139,7 @@ static void printHelp() {
   Serial.println(F("# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,"));
   Serial.println(F("#   l = listen-only, n = normal (ACK), p = bit-rate probe,"));
   Serial.println(F("#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,"));
-  Serial.println(F("#   h = help"));
+  Serial.println(F("#   v = print all / changes only, h = help"));
 }
 
 static void printFrame(uint32_t id, uint8_t len, const uint8_t *buf) {
@@ -140,13 +159,14 @@ static void printFrame(uint32_t id, uint8_t len, const uint8_t *buf) {
 
 // Read and print every pending frame.
 static void drainRx() {
-  while (can->checkReceive() == CAN_MSGAVAIL) {
+  // At most a few frames per call, so serial commands are still read on a
+  // busy bus.
+  for (uint8_t n = 0; n < 4 && can->checkReceive() == CAN_MSGAVAIL; n++) {
     uint32_t id; uint8_t len; uint8_t buf[8];
     if (can->readMsgBuf(&id, &len, buf) != CAN_OK) break;
     if (len > 8) len = 8;
     lastFrameMs = millis();
-    remember(id, len);
-    printFrame(id, len, buf);
+    if (remember(id, len, buf) || printAll) printFrame(id, len, buf);
   }
 }
 
@@ -309,7 +329,7 @@ static void rawRequest() {
       uint32_t rid; uint8_t rlen; uint8_t buf[8];
       if (can->readMsgBuf(&rid, &rlen, buf) != CAN_OK) break;
       if (rlen > 8) rlen = 8;
-      lastFrameMs = millis(); remember(rid, rlen); printFrame(rid, rlen, buf);
+      lastFrameMs = millis(); remember(rid, rlen, buf); printFrame(rid, rlen, buf);
       if ((buf[0] & 0xF0) == 0x10) {
         uint8_t fc[8] = {0x30, 0, 0, 0, 0, 0, 0, 0};
         can->sendMsgBuf(id, 0, 8, fc);
@@ -400,6 +420,7 @@ static void handleCommand(char c) {
     case 'n': normalMode = true; applySpeed(); break;
     case 'p': probeSpeeds(); break;
     case 's': printSummary(); break;
+    case 'v': printAll = !printAll; Serial.print(F("# Print all frames: ")); Serial.println(printAll ? F("on") : F("off (changes only)")); break;
     case 'x': rawRequest(); break;
     case 'S': didScan(); break;
     case 'd': diagPing(false); break;
