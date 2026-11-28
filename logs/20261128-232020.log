@@ -1,0 +1,13 @@
+# Saab 9-5 MIU sniffer
+# MCP2515 found, CS = D9
+# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,
+#   l = listen-only, n = normal (ACK), p = bit-rate probe,
+#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,
+#   v = all/changes, F<mV> = fuel D6, K<kmh> = speed D5, T<id> <hex> = every 100 ms, h = help
+# Bit rate 47.619 (I-bus) kbit/s, mode: listen-only
+244	STD 6AA	8	BA 00 FF 93 81 0A 40 00
+>>> h
+# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,
+#   l = listen-only, n = normal (ACK), p = bit-rate probe,
+#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,
+#   v = all/changes, F<mV> = fuel D6, K<kmh> = speed D5, T<id> <hex> = every 100 ms, h = help

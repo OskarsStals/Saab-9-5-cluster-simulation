@@ -74,11 +74,22 @@ WIS: fuel level sender signal on pin 4 (0.5–3.7 V), sender ground on pin 10. O
 | 0x4A0 | byte 2 bit 6 (`80 00 40 ..`) | **confirmed: LEFT turn indicator** |
 | 0x4A0 | byte 2 bits 1–4, 7 | nothing (Liljemark's 9-3 LEFT/RIGHT bits 2/1 do not apply here) |
 | 0x320 | `80 7C 00 00 00 00 00 00` | **confirmed: all doors + trunk shown open**. Byte 1, **single bits confirmed**: bit 6 front left (driver, LHD), bit 5 front right, bit 4 rear left, bit 3 rear right, bit 2 trunk (bit 7 locked per Liljemark, not tested) |
+| 0x310 | byte 1 bit 7 (`00 80 00 00 00 00 00 00`) | **confirmed: info display (SID) warning lamp**. Latches: stays on after the frame stops, cleared only by an ignition (+15) cycle. Not in Liljemark's 9-3 list; found with a block sweep (see 7) |
 | 0x320 | byte 4 = 40 (bulb) | nothing |
 | 0x3B0 | `80 76 74 B8 ..` (park lights) | nothing |
 | 0x5C0 | `00 82 03 F9 ..` (coolant 90 °C) | nothing: coolant and rpm come from the ECM on the P-bus |
 
 The cluster keeps the last 0x410 value after you stop sending it.
+
+## 7. Block sweep method
+
+Sending every ID 0x000-0x7FF with data `FF FF FF FF FF FF FF FF` (command `B`, IDs the MIU sends itself are skipped) and watching the cluster:
+
+- 4 blocks of 0x200 IDs: only block 0x200-0x3FF lit something new (info display lamp, plus the known doors from 0x320) and the known turn indicators came from 0x400-0x5FF.
+- Halving 0x200-0x3FF with an ignition cycle between latched results led to 0x310.
+- For the last 8 IDs, then the 8 bytes, then the 8 bits, the speedometer was used as a step counter (20, 40 ... 160 km/h) so the observer only had to read the needle when the lamp came on.
+
+During the sweep of 0x600-0x7FF the MIU's own 0x6AA `BA` variant changed byte 3 from `02` to `03`, so something in that range is received too (no visible effect).
 
 ## 6. Not done yet
 

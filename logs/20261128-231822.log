@@ -1,0 +1,20 @@
+ 22 80 00 00 00
+52202	STD 640	8	00 01 3E 36 3E 00 00 00
+52247	STD 6AA	8	EA 00 04 22 80 00 00 00
+
+52107	STD 6AA	8	DA 00 04 22 80 00 00 00
+52202	STD 640	8	00 01 3E 36 3E 00 00 00
+52247	STD 6AA	8	EA 00 04 22 80 00 00 00
+# Saab 9-5 MIU sniffer
+# MCP2515 found, CS = D9
+# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,
+#   l = listen-only, n = normal (ACK), p = bit-rate probe,
+#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,
+#   v = all/changes, F<mV> = fuel D6, K<kmh> = speed D5, T<id> <hex> = every 100 ms, h = help
+# Bit rate 47.619 (I-bus) kbit/s, mode: listen-only
+1511	STD 620	8	00 00 00 F5 B4 B0 00 00
+1673	STD 6AA	8	BA 00 FF 93 81 0A 40 00
+>>> K0
+# Speed output D5: off
+>>> T
+# Periodic TX cleared

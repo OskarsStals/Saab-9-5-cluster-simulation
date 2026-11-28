@@ -376,6 +376,50 @@ static void setSpeed() {
   Serial.print(F(" km/h (MIU ")); Serial.print(kmh); Serial.print(F(" km/h) = ")); Serial.print(hz); Serial.println(F(" Hz"));
 }
 
+// Block sweep: "B<start hex> <count hex> <on ms> <off ms> <blocks>" + newline.
+// For each block, sends every ID in [start, start+count) with data FF x8 in a
+// loop for <on ms>, then pauses <off ms>, then moves to the next block.
+// IDs the MIU itself sends are skipped. Received frames are still printed.
+static bool miuOwnId(uint16_t id) {
+  return id == 0x460 || id == 0x620 || id == 0x630 || id == 0x640 || id == 0x6AA;
+}
+static long readNum(bool hex) {
+  long v = 0; bool any = false; unsigned long t = millis();
+  while (millis() - t < 2000) {
+    if (!Serial.available()) continue;
+    char c = Serial.peek();
+    uint8_t d = hex ? hexNib(c) : (c >= '0' && c <= '9' ? c - '0' : 255);
+    if (d == 255) { if (any) break; Serial.read(); continue; }
+    Serial.read(); v = v * (hex ? 16 : 10) + d; any = true;
+  }
+  return v;
+}
+static void blockSweep() {
+  uint16_t start = readNum(true), count = readNum(true);
+  long onMs = readNum(false), offMs = readNum(false), blocks = readNum(false);
+  if (!normalMode) { normalMode = true; autoSpeed = false; applySpeed(); }
+  uint8_t ff[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  for (long b = 0; b < blocks; b++) {
+    uint16_t a = start + b * count, e = a + count;
+    if (a > 0x7FF) break;
+    if (e > 0x800) e = 0x800;
+    Serial.print(F("# Block ")); Serial.print(b + 1); Serial.print(F(": 0x"));
+    Serial.print(a, HEX); Serial.print(F("-0x")); Serial.println(e - 1, HEX);
+    unsigned long t = millis();
+    while ((long)(millis() - t) < onMs) {
+      for (uint16_t id = a; id < e; id++) {
+        if (miuOwnId(id)) continue;
+        can->sendMsgBuf(id, 0, 8, ff);
+        drainRx();
+      }
+      sendPeriodic();
+    }
+    t = millis();
+    while ((long)(millis() - t) < offMs) { drainRx(); sendPeriodic(); }
+  }
+  Serial.println(F("# Block sweep done"));
+}
+
 static void rawRequest() {
   char line[48]; uint8_t n = 0; unsigned long t = millis();
   while (millis() - t < 2000 && n < sizeof(line) - 1) {
@@ -498,6 +542,7 @@ static void handleCommand(char c) {
     case 'F': setFuel(); break;
     case 'T': setPeriodic(); break;
     case 'K': setSpeed(); break;
+    case 'B': blockSweep(); break;
     case 'v': printAll = !printAll; Serial.print(F("# Print all frames: ")); Serial.println(printAll ? F("on") : F("off (changes only)")); break;
     case 'x': rawRequest(); break;
     case 'S': didScan(); break;

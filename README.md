@@ -15,6 +15,7 @@ Tested on a **Saab 9-5 (9600) MY2005 cluster, part number 5373188**. The classic
 | Turn indicators | I-bus `0x4A0` byte 2: bit 5 right, bit 6 left | yes |
 | Rear fog lamp | I-bus `0x4A0` byte 2 bit 0 | yes |
 | Doors / trunk open | I-bus `0x320` byte 1 | yes |
+| Info display warning lamp | I-bus `0x310` byte 1 bit 7 (latches until ignition cycle) | yes |
 | Tachometer, coolant temperature | come from the ECM on the P-bus (pins 17/9) | not yet |
 
 Decoded from the cluster: odometer (`0x640`), vehicle speed (`0x460`), fuel (`0x630`). Details, raw values and what did *not* work: [docs/findings.md](docs/findings.md).
@@ -77,6 +78,7 @@ Serial commands (115200 baud):
 | `T<id> <hex bytes>` | send a frame every 100 ms (up to 4 slots), `T` alone clears all |
 | `F<mV>` | fuel output on D6, 0–5000 mV average |
 | `K<km/h>` | speed output on D5 (needle-corrected), `K0` = off |
+| `B<start> <count> <on ms> <off ms> <blocks>` | block sweep: send every ID in a block with `FF` data (hex start/count), e.g. `B0 200 5000 4000 4` |
 | `p` | bit-rate probe |
 
 Examples:
