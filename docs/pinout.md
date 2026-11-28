@@ -35,3 +35,15 @@ Panelis vēl nav pārbaudīts ar multimetru. Pirms barošanas pārbaudīt vadu k
 - ECM: apgriezieni 0–7000, dzesēšanas temp. -40..215 °C, patēriņš, check engine, kruīzs, kvēlsveces (dīzelis)
 - ESP: riteņu ātrumi RL/RR 0–300 km/h, ABS/ESP lampas (spidometru MIU rēķina pats)
 - DICE: pagriezieni, aizmugurējais miglas lukturis; TWICE: durvis, stūres puse; SRS: gaisa spilvens; SID: apgaismojums
+
+## Ligzdas skats (paneļa aizmugure, foto photos/01-ligzda.jpg)
+Cipari ir iespiesti korpusā pie malējām tapām (22, 16, 15, 8, 7, 1), uz plates arī "22" un "16".
+Numerācija skaitās no labās uz kreiso:
+
+```
+augšā  (7):  22  21  20  19 [18] 17 [16]
+vidū   (8):  15  14  13  12  11 [10]  9 [ 8]
+apakšā (7):   7   6   5 [ 4]  3 [ 2] [ 1]
+```
+[ ] = vajadzīgās: 1 +30, 2 +15, 18 masa, 8 CAN-H, 16 CAN-L, 4/10 degvielas devējs.
+Uzmanīgi: 17 (P-bus +) ir starp 16 un 18, 9 (P-bus -) blakus 8.
