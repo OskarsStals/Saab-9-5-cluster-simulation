@@ -78,7 +78,7 @@ Serial commands (115200 baud):
 | `T<id> <hex bytes>` | send a frame every 100 ms (up to 4 slots), `T` alone clears all |
 | `F<mV>` | fuel output on D6, 0–5000 mV average |
 | `K<km/h>` | speed output on D5 (needle-corrected), `K0` = off |
-| `B<start> <count> <on ms> <off ms> <blocks>` | block sweep: send every ID in a block with `FF` data (hex start/count), e.g. `B0 200 5000 4000 4` |
+| `B<start> <count> <on ms> <off ms> <blocks>` | block sweep: send every ID in a block with `FF` data (hex start/count), e.g. `B0 200 5000 4000 4`; optional data bytes at the end, then decoded IDs are skipped |
 | `p` | bit-rate probe |
 
 Examples:

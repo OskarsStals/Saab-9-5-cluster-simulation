@@ -91,6 +91,8 @@ Sending every ID 0x000-0x7FF with data `FF FF FF FF FF FF FF FF` (command `B`, I
 
 During the sweep of 0x600-0x7FF the MIU's own 0x6AA `BA` variant changed byte 3 from `02` to `03`, so something in that range is received too (no visible effect).
 
+Second full sweep, all IDs 0x000-0x7FF, data `80 55 55 55 55 55 55 55` and `80 AA AA AA AA AA AA AA` (every bit set once, never all at once), known IDs 0x310/0x320/0x410/0x4A0 skipped: **nothing new** on the cluster, and no change in the MIU's own frames. So on the I-bus this MIU reacts to 0x310, 0x320, 0x410 and 0x4A0 only; everything else (rpm, coolant, check engine, ABS, oil, other lamps) must come from the P-bus or the hardwired lamp pins.
+
 ## 6. Not done yet
 
 - **P-bus** (pins 17 = bus+, 9 = bus−, ~10× faster than the I-bus, probably 500 kbit/s): the ECM sends rpm and coolant temperature there, so the tachometer and temperature gauge need it. On this bench the pins were too tight to solder; the plan is to get an original harness connector.

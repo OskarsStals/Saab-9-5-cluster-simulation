@@ -23,6 +23,8 @@ Decoded from the MIU: 0x640 odometer, 0x460 speed, 0x630 fuel.
 No effect on the I-bus: coolant (0x5C0), park lights (0x3B0), bulb warning (0x320 byte 4).
 Pins 9 and 17 (P-bus) could not be soldered (no room) → get an original harness connector.
 
+I-bus fully swept twice (FF, then 55/AA patterns): MIU reacts only to 0x310 (info lamp), 0x320 (doors), 0x410 (lighting), 0x4A0 (indicators, rear fog). Everything else needs the P-bus or lamp pins.
+
 ## Next
 1. Harness connector → P-bus (pins 17/9), find rpm and coolant temperature.
 2. Script that sets the fuel gauge from an external value (needs an automatic ignition cycle, e.g. a transistor or relay on pin 2).

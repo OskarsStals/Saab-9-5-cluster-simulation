@@ -383,6 +383,24 @@ static void setSpeed() {
 static bool miuOwnId(uint16_t id) {
   return id == 0x460 || id == 0x620 || id == 0x630 || id == 0x640 || id == 0x6AA;
 }
+// Already decoded IDs, skipped by the sweep so new effects stand out.
+static bool knownId(uint16_t id) {
+  return id == 0x310 || id == 0x320 || id == 0x410 || id == 0x4A0;
+}
+// Reads hex bytes up to the end of the line (max 8). Returns how many.
+static uint8_t readLineBytes(uint8_t *out) {
+  uint8_t n = 0, v = 0; bool any = false; unsigned long t = millis();
+  while (millis() - t < 2000) {
+    if (!Serial.available()) continue;
+    char c = Serial.read();
+    uint8_t d = hexNib(c);
+    if (d != 255) { v = (v << 4) | d; any = true; continue; }
+    if (any && n < 8) out[n++] = v;
+    v = 0; any = false;
+    if (c == 10 || c == 13) break;  // end of line
+  }
+  return n;
+}
 static long readNum(bool hex) {
   long v = 0; bool any = false; unsigned long t = millis();
   while (millis() - t < 2000) {
@@ -397,8 +415,10 @@ static long readNum(bool hex) {
 static void blockSweep() {
   uint16_t start = readNum(true), count = readNum(true);
   long onMs = readNum(false), offMs = readNum(false), blocks = readNum(false);
-  if (!normalMode) { normalMode = true; autoSpeed = false; applySpeed(); }
+  // Optional data bytes after <blocks>; default FF x8. With data, known IDs are skipped too.
   uint8_t ff[8] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
+  bool custom = readLineBytes(ff) > 0;
+  if (!normalMode) { normalMode = true; autoSpeed = false; applySpeed(); }
   for (long b = 0; b < blocks; b++) {
     uint16_t a = start + b * count, e = a + count;
     if (a > 0x7FF) break;
@@ -408,7 +428,7 @@ static void blockSweep() {
     unsigned long t = millis();
     while ((long)(millis() - t) < onMs) {
       for (uint16_t id = a; id < e; id++) {
-        if (miuOwnId(id)) continue;
+        if (miuOwnId(id) || (custom && knownId(id))) continue;
         can->sendMsgBuf(id, 0, 8, ff);
         drainRx();
       }
