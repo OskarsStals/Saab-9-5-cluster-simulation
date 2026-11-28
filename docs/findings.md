@@ -54,3 +54,5 @@ Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL rite
 - **0x4A0 b2 bit0 = aizmugurējais miglas lukturis: STRĀDĀ.** b2 = 04 (LEFT) un 02 (RIGHT) pēc Liljemark neko neiededz.
 - **0x4A0 b2 bit5 (0x20) = LABAIS pagrieziens, bit6 (0x40) = KREISAIS** (apstiprināts pa vienam, 28.11.). Biti 1..4 un 7 neko neiededz. Atšķiras no Liljemark 9-3 apraksta.
 - **0x410 b3..b4 = gaismas sensors**: 0x1800 = tumšs (odometra LCD blāvs), 0x2C00 = gaišs (LCD spilgts). b1..b2 regulē bultas/skalas atsevišķi.
+- **0x320 b1 = durvis: STRĀDĀ.** `80 7C ..` → panelis rāda visas durvis + bagāžnieku atvērtus. Pēc Liljemark: bit6 FL, bit5 FR, bit4 RL, bit3 RR, bit2 TRUNK, bit7 LOCKED (atsevišķi biti vēl jāpārbauda).
+- 0x5C0 (dzesēšanas temp. 90 °C) pa I-bus: rādītājs nekustas → temperatūra nāk pa P-bus.
