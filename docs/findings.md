@@ -12,7 +12,7 @@ Barošana 12 V uz 1+2, masa 18. Žurnāli: logs/20261128-215905.log (bez ACK), n
 | 0x620 | ~80 ms | `00 00 00 F5 B4 B0 00 00` | ? (imobilaizera ID uz TWICE? WIS: MIU sūta imob. ID) |
 | 0x460 | ~80 ms | `33 00 00 00 00 00 7F FF` | **ātrums/apgriezieni**: 9-3 I-bus decoders (pikkupossu) 0x460 b1-2 = apgr., b3-4 = ātrums x10. Ātrumu WIS saka MIU sūta citiem |
 | 0x630 | ~1 s | `0F 00 00 00 00 00 00 00` | ? (degvielas līmenis? WIS: MIU sūta uz SID/ECM) |
-| 0x640 | ~1 s | `00 01 3E 31 6C 00 00 00` | ? (nobraukums? WIS: MIU sūta odometru uz SID) |
+| 0x640 | ~1 s | `00 01 3E 31 6C 00 00 00` | **APSTIPRINĀTS: nobraukums.** b1..b4 big-endian = 0x013E316C = 20 853 100 → /100 = 208 531 km (displejā 208531). Vienība 10 m |
 
 ## Avoti
 - https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (9-3 I-bus, 0x460)
