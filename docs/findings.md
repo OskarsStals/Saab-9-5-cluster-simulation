@@ -14,6 +14,14 @@ Barošana 12 V uz 1+2, masa 18. Žurnāli: logs/20261128-215905.log (bez ACK), n
 | 0x630 | ~1 s | `0F 00 00 00 00 00 00 00` | ? (degvielas līmenis? WIS: MIU sūta uz SID/ECM) |
 | 0x640 | ~1 s | `00 01 3E 31 6C 00 00 00` | **APSTIPRINĀTS: nobraukums.** b1..b4 big-endian = 0x013E316C = 20 853 100 → /100 = 208 531 km (displejā 208531). Vienība 10 m |
 
+## Degvielas devēja ieeja (4. tapa, 10 ↔ 18), atkārtojams
+| 4. tapa | 0x460 b0 | 0x630 b0 | Rādītājs |
+|---|---|---|---|
+| atvienota | 33 | 0F | tukšs, tukšās bākas lampa |
+| 3,3 V (Arduino) | 03 | 03 | nekustas |
+Hipotēze: 0x630 b0 0F = devēja kļūda (pārrauts), 03 = derīgs signāls; 0x460 b0 augšējais nibls 3 = brīdinājums.
+3,3 V varbūt nozīmē "tukšs" (augstāks spriegums = tukšāks?). Jāmēģina ~1-1,5 V.
+
 ## Avoti
 - https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (9-3 I-bus, 0x460)
 - https://github.com/kveilands/BlueSaab/blob/master/SaabCan.h (0x290 stūres pogas, 0x6A1 IHU statuss)
