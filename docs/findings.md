@@ -1,61 +1,96 @@
-# Atradumi
+# Findings
 
-## 28.11.2026: pirmā saruna I-bus (47,619 kbit/s), tapas 8/16
-Barošana 12 V uz 1+2, masa 18. Žurnāli: logs/20261128-215905.log (bez ACK), nākamais (ar ACK).
+Cluster: Saab 9-5 (9600) main instrument unit (MIU), part number 5373188, MY2005, LHD, manual, diesel scale.
+Bench: Arduino Uno + MCP2515 CAN shield (16 MHz), I-bus at 47.619 kbit/s on MIU pins 8 (CAN-H) / 16 (CAN-L).
+Power: 12 V on pins 1 (+30) and 2 (+15), ground on pin 18. All dates 2026-11-28. Raw captures in `logs/`.
 
-- Bez ACK (klausīšanās režīms): MIU atkārto vienu kadru `0x6AA BA 00 FF 93 81 0A 40 00` ik pēc ~3,5 ms (neviens neapstiprina).
-- Ar ACK (normal) MIU sūta 5 ID:
+Status legend: **confirmed** = checked on the bench against the gauge or display; *hypothesis* = not verified yet.
 
-| ID | Biežums (aptuveni) | Piemērs | Hipotēze |
+## 1. First contact
+
+- In listen-only mode (no ACK) the MIU repeats a single frame `0x6AA BA 00 FF 93 81 0A 40 00` every ~3.5 ms, because nobody acknowledges it.
+- As soon as the shield acknowledges frames (normal mode), the MIU starts sending five IDs:
+
+| ID | Period (approx.) | Example | Meaning |
 |---|---|---|---|
-| 0x6AA | ~10 ms, 1. baits cikliski xA (x = 0,1,2,6,8,9,B,D,E) | `DA 00 04 22 80 00 00 00` | multipleksēts statuss / tīkla pārvaldība; xB varianti `BA ..` nes citus datus |
-| 0x620 | ~80 ms | `00 00 00 F5 B4 B0 00 00` | ? (imobilaizera ID uz TWICE? WIS: MIU sūta imob. ID) |
-| 0x460 | ~80 ms | `33 00 00 00 00 00 7F FF` | **ātrums/apgriezieni**: 9-3 I-bus decoders (pikkupossu) 0x460 b1-2 = apgr., b3-4 = ātrums x10. Ātrumu WIS saka MIU sūta citiem |
-| 0x630 | ~1 s | `0F 00 00 00 00 00 00 00` | ? (degvielas līmenis? WIS: MIU sūta uz SID/ECM) |
-| 0x640 | ~1 s | `00 01 3E 31 6C 00 00 00` | **APSTIPRINĀTS: nobraukums.** b1..b4 big-endian = 0x013E316C = 20 853 100 → /100 = 208 531 km (displejā 208531). Vienība 10 m |
+| 0x6AA | ~10 ms, byte 0 cycles through xA (x = 0,1,2,6,8,9,B,D,E), ~140 ms per variant | `DA 00 04 22 80 00 00 00` | *node status / network management* (like 0x6A1 head unit, 0x6A2 CD changer) |
+| 0x620 | ~80 ms | `00 00 00 F5 B4 B0 00 00` | *unknown; possibly the immobilizer ID that WIS says the MIU sends to TWICE* |
+| 0x460 | ~80 ms | `33 00 00 00 00 00 7F FF` | **confirmed: vehicle speed** in bytes 3..4 (see 3) |
+| 0x630 | ~1 s | `0F 00 00 00 00 00 00 00` | **confirmed: fuel** (see 4) |
+| 0x640 | ~1 s | `00 01 3E 31 6C 00 00 00` | **confirmed: odometer** (see 2) |
 
-## Degvielas devēja ieeja (4. tapa, 10 ↔ 18), atkārtojams
-| 4. tapa | 0x460 b0 | 0x630 b0 | Rādītājs |
-|---|---|---|---|
-| atvienota | 33 | 0F | tukšs, tukšās bākas lampa |
-| 3,3 V (Arduino) | 03 | 03 | nekustas |
-Hipotēze: 0x630 b0 0F = devēja kļūda (pārrauts), 03 = derīgs signāls; 0x460 b0 augšējais nibls 3 = brīdinājums.
-3,3 V varbūt nozīmē "tukšs" (augstāks spriegums = tukšāks?). Jāmēģina ~1-1,5 V.
+## 2. Odometer, 0x640 (confirmed)
 
-## Spidometrs no riteņa ātruma ieejas (3. tapa), 28.11.2026
-Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL riteņa ātrums), ne 4.
-- Spidometrs rāda **230 km/h** pie 980 Hz → ~4,26 Hz uz km/h (linearitāte vēl jāpārbauda). Impulsu platums neietekmē.
-- **0x460 b3..b4 = ātrums x10**: `33 00 00 08 FF 00 7F FF` → 0x08FF = 2303 → 230,3 km/h. APSTIPRINĀTS (sakrīt ar pikkupossu 9-3).
-- **0x640 nobraukums aug**: ~6,3 vienības/s = 63 m/s ≈ 230 km/h. Panelis skaita nobraukumu no riteņa ieejas, un tas glabājas panelī (≈ +8 km šajā testā).
-- 0x630 palika 0F → 4. tapa šajā testā nebija pievienota.
+Bytes 1..4 big-endian, unit 10 m: `00 [01 3E 31 6C] 00 00 00` = 0x013E316C = 20 853 100 → 208 531 km, same as the LCD.
+Note: Liljemark's 9-3 description uses a 24-bit value in bytes 2..4. On this 9-5 the value needs byte 1 as well.
 
-## Degviela strādā (4. tapa, D6 PWM 980 Hz), 28.11.2026, logs/20261128-223034.log
-0x630 nes degvielas datus:
-| Spriegums | 0x630 b5..b6 (16 bit) |
+The odometer counts from the wheel-speed input and is stored in the cluster. Every speed test adds real kilometres to it.
+
+## 3. Speedometer from the wheel-speed input, pin 3 (confirmed)
+
+Pin 3 is the rear-left wheel-speed input (WIS). A 5 V square wave from the Arduino drives the speedometer directly, no CAN needed.
+
+- Found by accident: 980 Hz PWM (analogWrite on D6) landed on pin 3 → speedometer 230 km/h. Duty cycle does not matter, only frequency.
+- **0x460 bytes 3..4 = speed × 10**: `33 00 00 08 FF 00 7F FF` → 0x08FF = 2303 → 230.3 km/h (matches Liljemark's 9-3 layout).
+- Calibration with `tone()` on D5:
+
+| Frequency | MIU reports (0x460) |
 |---|---|
-| 0,5 V | 0x0004..0x0020 (~15) |
-| 1,0 V | 0x0089..0x00A9 (~160) |
-| 2,0 V | 0x01BE → 0x01E4 → 0x01EF (aug, filtrs) |
-- b5..b6 = filtrēts devēja nolasījums, aug ar spriegumu. Hipotēze: ~ (U - 0,5 V) x 310, t.i. 0,1 % vienības (3,7 V ≈ 1000 = pilns).
-- b3..b4 = **rādītā vērtība** (stipri slāpēta). Pēc aizdedzes (+15) izslēgšanas/ieslēgšanas pie 2,0 V: b3..b4 = 0x009F = 159, rādītājs uz **1/4**.
-  Tad pie 0,5 V b3..b4 krīt ļoti lēni (9F → 9A ~35 s). Bez aizdedzes cikla rādītājs praktiski nekustas.
-- Ātrais nolasījums notiek, ieslēdzot aizdedzi.
-- **3,7 V + aizdedzes cikls → rādītājs PILNS** (apstiprināts 28.11.). 2,0 V → 1/4 (159). Tukšs ≈ 0,5 V.
-- b0: 0F = devējs atvienots, 0C/03/00 = dažādi stāvokļi (aizdedzes brīdī 03).
-- PWM bez RC filtra der (nolasījums ±10-20).
+| 213 Hz | 50.5 km/h |
+| 426 Hz | 101.0 km/h |
+| 639 Hz | 151.2 km/h |
 
-## Avoti
-- https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (9-3 I-bus, 0x460)
-- https://github.com/kveilands/BlueSaab/blob/master/SaabCan.h (0x290 stūres pogas, 0x6A1 IHU statuss)
+  Linear: **4.22 Hz per km/h**.
+- The needle (after holding 15 s) reads a constant **+2 km/h** above the MIU value: 50 → 52, 100 → 102, 150 → 152. At 0 it rests at about −1 (stop pin).
+  Speedometers over-read on purpose. The `K<kmh>` command sends 2 km/h less so the needle shows the requested value (K100 → MIU 97.6 km/h, needle 100).
+- The needle is damped: give it ~10–15 s to settle.
 
-## MIU saņem pa I-bus (sūtām paši, komanda T)
-- **0x410 apgaismojums: STRĀDĀ** (28.11.). `80 46 00 18 00 ..` = tumšs, `80 FD 00 18 00 ..` = gaišs. b1..b2 = DIMM 0x4600..0xFD00 (Liljemark).
-- Pilns I-bus apraksts: docs/ref-ibus-liljemark.txt (Tomi Liljemark, 9-3 I-bus; arhīva kopija).
-- **0x4A0 b2 bit0 = aizmugurējais miglas lukturis: STRĀDĀ.** b2 = 04 (LEFT) un 02 (RIGHT) pēc Liljemark neko neiededz.
-- **0x4A0 b2 bit5 (0x20) = LABAIS pagrieziens, bit6 (0x40) = KREISAIS** (apstiprināts pa vienam, 28.11.). Biti 1..4 un 7 neko neiededz. Atšķiras no Liljemark 9-3 apraksta.
-- **0x410 b3..b4 = gaismas sensors**: 0x1800 = tumšs (odometra LCD blāvs), 0x2C00 = gaišs (LCD spilgts). b1..b2 regulē bultas/skalas atsevišķi.
-- **0x320 b1 = durvis: STRĀDĀ.** `80 7C ..` → panelis rāda visas durvis + bagāžnieku atvērtus. Pēc Liljemark: bit6 FL, bit5 FR, bit4 RL, bit3 RR, bit2 TRUNK, bit7 LOCKED (atsevišķi biti vēl jāpārbauda).
-- 0x5C0 (dzesēšanas temp. 90 °C) pa I-bus: rādītājs nekustas → temperatūra nāk pa P-bus.
-- **Spidometrs, kalibrēts (D5 tone → 3. tapa):** 213 Hz → 0x460 = 50,5; 426 Hz → 101,0; 639 Hz → 151,2 km/h. Lineārs, **4,22 Hz uz km/h**. Komanda `K<kmh>`.
-- Bulta pēc 15 s turēšanas (ar 4,22 Hz/km/h): 50 → 52, 100 → 102, 150 → 152. Pastāvīgi +2 km/h (spidometri ar nolūku rāda nedaudz vairāk). Iepriekšējā 'dažāda kļūda' = bulta nepaspēja nostāties 6 s laikā.
-- Korekcija ieslēgta: K<kmh> sūta kmh-2, lai bulta rāda precīzi (K100 → MIU 0x03D0 = 97,6 km/h, bulta ~100).
+## 4. Fuel gauge from the sender input, pin 4 (confirmed)
+
+WIS: fuel level sender signal on pin 4 (0.5–3.7 V), sender ground on pin 10. On the bench: pin 10 tied to ground (18), pin 4 driven by Arduino D6 PWM (980 Hz, no RC filter needed).
+
+| Pin 4 | 0x630 byte 0 | 0x630 bytes 5..6 (TANK, raw) | Gauge |
+|---|---|---|---|
+| open | 0F | 0 | empty, low-fuel lamp |
+| 0.5 V | 0C | ~0x0004..0x0020 (~15) | |
+| 1.0 V | 0C | ~0x0089..0x00A9 (~160) | |
+| 2.0 V | 0C | 0x01BE → 0x01EF (rising, filtered) | 1/4 after ignition cycle (AVGTANK 0x009F) |
+| 3.7 V | | | **full** after ignition cycle |
+
+- Layout matches Liljemark's 0x630: byte 0 VALID flags, bytes 1..2 fuel used since start (ml), **bytes 3..4 AVGTANK (shown value, heavily damped)**, **bytes 5..6 TANK (raw reading)**.
+- Higher voltage = more fuel. 0.5 V ≈ empty, 3.7 V = full.
+- The shown value is damped so strongly that it barely moves (9F → 9A in ~35 s). **A fast reading is taken when +15 (pin 2) is switched off and on.** So: set the voltage, then cycle ignition.
+- Byte 0: 0F = sender open circuit; 0C / 03 / 00 seen in other states (03 right after ignition on).
+- 0x460 byte 0 also changes with the sender (33 open, 03 with a valid signal): *probably warning flags*.
+
+## 5. Messages the MIU accepts on the I-bus (sent from the Arduino with `T`, every 100 ms)
+
+| ID | Data | Result |
+|---|---|---|
+| 0x410 | `80 46 00 18 00 00 00 00` / `80 FD 00 18 00 00 00 00` | **confirmed: gauge backlight** dim / bright. Bytes 1..2 = dimmer 0x4600..0xFD00 |
+| 0x410 | bytes 3..4 = `18 00` / `2C 00` | **confirmed: light sensor** dark / bright → odometer LCD dim / bright (separate from the needles) |
+| 0x4A0 | byte 2 bit 0 (`80 00 01 ..`) | **confirmed: rear fog lamp** |
+| 0x4A0 | byte 2 bit 5 (`80 00 20 ..`) | **confirmed: RIGHT turn indicator** |
+| 0x4A0 | byte 2 bit 6 (`80 00 40 ..`) | **confirmed: LEFT turn indicator** |
+| 0x4A0 | byte 2 bits 1–4, 7 | nothing (Liljemark's 9-3 LEFT/RIGHT bits 2/1 do not apply here) |
+| 0x320 | `80 7C 00 00 00 00 00 00` | **confirmed: all doors + trunk shown open**. Per Liljemark byte 1: bit 6 FL, 5 FR, 4 RL, 3 RR, 2 trunk, 7 locked (single bits not yet tested) |
+| 0x320 | byte 4 = 40 (bulb) | nothing |
+| 0x3B0 | `80 76 74 B8 ..` (park lights) | nothing |
+| 0x5C0 | `00 82 03 F9 ..` (coolant 90 °C) | nothing: coolant and rpm come from the ECM on the P-bus |
+
+The cluster keeps the last 0x410 value after you stop sending it.
+
+## 6. Not done yet
+
+- **P-bus** (pins 17 = bus+, 9 = bus−, ~10× faster than the I-bus, probably 500 kbit/s): the ECM sends rpm and coolant temperature there, so the tachometer and temperature gauge need it. On this bench the pins were too tight to solder; the plan is to get an original harness connector.
+- Single door bits, other warning lamps (pins 6, 7, 11–15, 22 are hardwired lamp inputs per WIS).
+- Meaning of 0x620 and the 0x6AA variants.
+
+## Sources
+
+- Tomi Liljemark, "Reverse-Engineering the Saab 9-3 Instrumentation Bus (I-BUS)": https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (offline; archived copy: https://web.archive.org/web/2021/http://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html)
+- Saab WIS, 9-5 MY2005 main instrument unit, test readings / pin assignment: https://saabwisonline.com/9-5-9600/2005/3-electrical-system/main-instrument-unit/technical-data/test-readings-control-module-connections
+- Saab WIS, bus messages of the main instrument unit: https://saabwisonline.com/9-5-9600/2005/3-electrical-system/main-instrument-unit/technical-description/bus-message-main-instrument-unit
+- Saab WIS, power supply (+15 wakes the MIU): https://saabwisonline.com/9-5-9600/2005/3-electrical-system/main-instrument-unit/technical-description/power-supply
+- BlueSaab (I-bus IDs, 47.619 kbit/s): https://github.com/kveilands/BlueSaab/blob/master/SaabCan.h
+- MCP2515 settings for 47.619 kbit/s: https://github.com/ihitsov/Radio-Code-fix-SAAB-9-5

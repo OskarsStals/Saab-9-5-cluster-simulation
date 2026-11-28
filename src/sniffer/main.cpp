@@ -1,5 +1,5 @@
 // Saab 9-5 (9600, MY2005) main instrument unit (MIU 5373188) on the bench:
-// sniffer and bit-rate probe. Copied from ~/p3-spidometrs via ~/ford-mondeo-ipc.
+// sniffer, bit-rate probe and output driver (fuel, speed, periodic frames).
 // Hardware: Arduino Uno + MCP2515 CAN shield (16 MHz crystal).
 //
 // Wiring per Saab WIS (MIU connector, 22 pins), see docs/pinout.md:
@@ -175,7 +175,7 @@ static void drainRx() {
 // unacknowledged frame raises it by 8, an acknowledged one does not.
 // A frame that never leaves the chip (bus never idle, for example held
 // dominant) also leaves TEC unchanged, so it is counted separately as
-// "not sent". 1000 kbit/s is a control rate: a P3 cluster is not expected to
+// "not sent". 1000 kbit/s is a control rate: the Saab I-bus does not
 // use it, so ACKs there mean the probe result cannot be trusted.
 static const uint8_t PROBE_SPEEDS[] = {SPEED_47K, CAN_500KBPS, CAN_125KBPS, CAN_1000KBPS};
 static const char *PROBE_NAMES[] = {"47.619", "500", "125", "1000 (control)"};

@@ -1,33 +1,29 @@
-# Lēmumi un stāvoklis
+# Decisions and status
 
-## Mērķis (28.11.2026)
-Saab 9-5 instrumentu panelis uz galda: atšifrēt I-bus ziņojumus un rādīt savus datus
-(āra temperatūra no API, Claude nedēļas limits degvielas rādītājā u.c.).
-Aizstāj ~/ford-mondeo-ipc (pauzēts: panelis guļ, pamošanās tikai pa CAN, CAN pāris nav apstiprināts).
+## Goal
+Saab 9-5 instrument cluster on the bench: decode the I-bus and show our own data on the gauges
+(outside temperature from an API, remaining weekly AI usage on the fuel gauge, and so on).
 
-## Panelis
-- Saab 9-5 (9600), 2005, kreisā stūre, mehāniskā, apgriezienu skala līdz 6000 (droši vien dīzelis).
-- Ražotāja kods 5373188, rrr.lt SKU BKZ8253. Nopirkts 28.11.2026, vēl nav saņemts.
+## Cluster
+Saab 9-5 (9600), MY2005, LHD, manual, tachometer to 6000 (diesel). Part number 5373188.
 
-## Kāpēc Saab
-- WIS publiski: kontakti (docs/pinout.md), ko MIU saņem un no kā.
-- MIU pamodina +15 vads (kont. 2), ne CAN ziņojums.
-- Degvielas rādītājs: devēja signāls 0,5–3,7 V uz kont. 4 → var vadīt ar Arduino PWM+RC vai DAC, bez CAN.
+## Why this cluster
+- Saab WIS is public: pinout and which module sends what to the MIU.
+- The MIU is woken by the +15 wire (pin 2), not by a CAN message. A Ford Mondeo Mk5 cluster tried before went to sleep without network traffic.
+- Fuel gauge = analog sender voltage on pin 4, so it can be driven without CAN.
 
-## Aparatūra
-Arduino Uno + MCP2515 plate (16 MHz). Plate pārbaudīta 28.11.: CANH/CANL = 2,5 V.
-Sniffer ar 47,619 kbit/s (CNF1 0x07, CNF2 0xBF, CNF3 0x03; BRP 7, 21 TQ, paraugs 81 %). Kompilējas, nav pārbaudīts.
+## Hardware
+Arduino Uno + MCP2515 shield (16 MHz). I-bus at 47.619 kbit/s: CNF1 0x07, CNF2 0xBF, CNF3 0x03.
 
-## Stāvoklis 28.11.2026 vakarā
-Panelis uz galda, vadi: 1+2 +12 V, 18 masa, 10-18, 8/16 I-bus, 4 → D6 (degviela), 3 (riteņa ātrums) brīvs.
-Strādā (sk. docs/findings.md): degviela (PWM uz 4 + aizdedzes cikls), spidometrs (frekvence uz 3, 980 Hz = 230 km/h),
-apgaismojums un LCD spilgtums (0x410), pagriezieni un miglas lukturis (0x4A0), durvis (0x320).
-Atšifrēts no MIU: 0x640 nobraukums, 0x460 ātrums, 0x630 degviela.
-Nestrādā pa I-bus: temperatūra (0x5C0), gabarīti (0x3B0), spuldzes (0x320 b4).
-Lodēt pie 9 un 17 nav vietas → vajag oriģinālo spraudni ar vadiem (P-bus: apgriezieni, temperatūra).
+## Status (2026-11-28)
+Wired: pins 1+2 +12 V, 18 ground, 10–18, 8/16 I-bus, 4 ← D6 (fuel), 3 ← D5 (speed).
+Working (see docs/findings.md): fuel gauge, speedometer (calibrated, needle-corrected), backlight and LCD brightness (0x410),
+turn indicators and rear fog lamp (0x4A0), doors (0x320).
+Decoded from the MIU: 0x640 odometer, 0x460 speed, 0x630 fuel.
+No effect on the I-bus: coolant (0x5C0), park lights (0x3B0), bulb warning (0x320 byte 4).
+Pins 9 and 17 (P-bus) could not be soldered (no room) → get an original harness connector.
 
-## Sākotnējais plāns (izpildīts)
-1. Foto: priekša, uzlīme, spraudnis no abām pusēm.
-2. Pārbaudīt vadu krāsas pret docs/pinout.md (1 RD, 2 RD/BU, 18 BK, 8 GN, 16 WH).
-3. Masa 18 ↔ plates GND; CAN-H → 8, CAN-L → 16; 12 V uz 1 un 2 ar strāvas ierobežojumu 0,5 A.
-4. `pio run -e sniffer -t upload`, `python tools/session.py COMx 4 1 n 60 s 2`.
+## Next
+1. Harness connector → P-bus (pins 17/9), find rpm and coolant temperature.
+2. Script that sets the fuel gauge from an external value (needs an automatic ignition cycle, e.g. a transistor or relay on pin 2).
+3. Single door bits, remaining lamps.
