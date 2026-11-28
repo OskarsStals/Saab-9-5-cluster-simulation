@@ -47,3 +47,7 @@ Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL rite
 ## Avoti
 - https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (9-3 I-bus, 0x460)
 - https://github.com/kveilands/BlueSaab/blob/master/SaabCan.h (0x290 stūres pogas, 0x6A1 IHU statuss)
+
+## MIU saņem pa I-bus (sūtām paši, komanda T)
+- **0x410 apgaismojums: STRĀDĀ** (28.11.). `80 46 00 18 00 ..` = tumšs, `80 FD 00 18 00 ..` = gaišs. b1..b2 = DIMM 0x4600..0xFD00 (Liljemark).
+- Pilns I-bus apraksts: docs/ref-ibus-liljemark.txt (Tomi Liljemark, 9-3 I-bus; arhīva kopija).

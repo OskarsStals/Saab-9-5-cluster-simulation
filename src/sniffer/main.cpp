@@ -139,7 +139,7 @@ static void printHelp() {
   Serial.println(F("# Commands: 4/5/1 = 47.619/500/125 kbit/s, a = auto bit rate,"));
   Serial.println(F("#   l = listen-only, n = normal (ACK), p = bit-rate probe,"));
   Serial.println(F("#   s = IDs seen, d = diag ping 0x7DF, D = diag sweep 0x700-0x7EF,"));
-  Serial.println(F("#   v = print all / changes only, F<mV> = fuel output D6, h = help"));
+  Serial.println(F("#   v = all/changes, F<mV> = fuel D6, T<id> <hex> = send every 100 ms (T = clear), h = help"));
 }
 
 static void printFrame(uint32_t id, uint8_t len, const uint8_t *buf) {
@@ -312,6 +312,50 @@ static void setFuel() {
   Serial.print(F("# Fuel output D6: ")); Serial.print(mv); Serial.println(F(" mV (PWM average)"));
 }
 
+// Periodic transmit: "T<id hex> <bytes hex>" + newline adds/replaces a frame
+// that is sent every 100 ms (up to 4 slots). "T" + newline alone clears all.
+struct Periodic { uint16_t id; uint8_t data[8]; bool on; };
+static Periodic periodic[4];
+static unsigned long lastPeriodicMs = 0;
+static void setPeriodic() {
+  char line[48]; uint8_t n = 0; unsigned long t = millis();
+  while (millis() - t < 2000 && n < sizeof(line) - 1) {
+    if (!Serial.available()) continue;
+    char c = Serial.read();
+    if (c == 10 || c == 13) break;
+    line[n++] = c;
+  }
+  line[n] = 0;
+  uint8_t i = 0;
+  while (line[i] == ' ') i++;
+  if (!line[i]) {
+    for (uint8_t k = 0; k < 4; k++) periodic[k].on = false;
+    Serial.println(F("# Periodic TX cleared")); return;
+  }
+  uint16_t id = 0;
+  while (hexNib(line[i]) != 255) id = (id << 4) | hexNib(line[i++]);
+  uint8_t data[8] = {0}, len = 0;
+  while (line[i] && len < 8) {
+    if (line[i] == ' ') { i++; continue; }
+    uint8_t hi = hexNib(line[i]), lo = hexNib(line[i + 1]);
+    if (hi == 255 || lo == 255) break;
+    data[len++] = (hi << 4) | lo; i += 2;
+  }
+  uint8_t slot = 255;
+  for (uint8_t k = 0; k < 4; k++) if (periodic[k].on && periodic[k].id == id) slot = k;
+  for (uint8_t k = 0; k < 4 && slot == 255; k++) if (!periodic[k].on) slot = k;
+  if (slot == 255) { Serial.println(F("# Periodic TX: no free slot")); return; }
+  periodic[slot].id = id; memcpy(periodic[slot].data, data, 8); periodic[slot].on = true;
+  if (!normalMode) { normalMode = true; autoSpeed = false; applySpeed(); }
+  Serial.print(F("# Periodic TX every 100 ms: ")); printFrame(id, 8, data);
+}
+static void sendPeriodic() {
+  if (millis() - lastPeriodicMs < 100) return;
+  lastPeriodicMs = millis();
+  for (uint8_t k = 0; k < 4; k++)
+    if (periodic[k].on) can->sendMsgBuf(periodic[k].id, 0, 8, periodic[k].data);
+}
+
 static void rawRequest() {
   char line[48]; uint8_t n = 0; unsigned long t = millis();
   while (millis() - t < 2000 && n < sizeof(line) - 1) {
@@ -432,6 +476,7 @@ static void handleCommand(char c) {
     case 'p': probeSpeeds(); break;
     case 's': printSummary(); break;
     case 'F': setFuel(); break;
+    case 'T': setPeriodic(); break;
     case 'v': printAll = !printAll; Serial.print(F("# Print all frames: ")); Serial.println(printAll ? F("on") : F("off (changes only)")); break;
     case 'x': rawRequest(); break;
     case 'S': didScan(); break;
@@ -445,6 +490,7 @@ static void handleCommand(char c) {
 void loop() {
   while (Serial.available()) handleCommand((char)Serial.read());
   drainRx();
+  sendPeriodic();
 
   if (autoSpeed && millis() - modeStartMs > 5000 && millis() - lastFrameMs > 5000) {
     speedIdx = (speedIdx + 1) % SPEED_COUNT;
