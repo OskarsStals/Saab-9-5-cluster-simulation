@@ -29,6 +29,20 @@ Nejauši D6 PWM (980 Hz, Arduino analogWrite uz D6) nonāca uz 3. tapas (RL rite
 - **0x640 nobraukums aug**: ~6,3 vienības/s = 63 m/s ≈ 230 km/h. Panelis skaita nobraukumu no riteņa ieejas, un tas glabājas panelī (≈ +8 km šajā testā).
 - 0x630 palika 0F → 4. tapa šajā testā nebija pievienota.
 
+## Degviela strādā (4. tapa, D6 PWM 980 Hz), 28.11.2026, logs/20261128-223034.log
+0x630 nes degvielas datus:
+| Spriegums | 0x630 b5..b6 (16 bit) |
+|---|---|
+| 0,5 V | 0x0004..0x0020 (~15) |
+| 1,0 V | 0x0089..0x00A9 (~160) |
+| 2,0 V | 0x01BE → 0x01E4 → 0x01EF (aug, filtrs) |
+- b5..b6 = filtrēts devēja nolasījums, aug ar spriegumu. Hipotēze: ~ (U - 0,5 V) x 310, t.i. 0,1 % vienības (3,7 V ≈ 1000 = pilns).
+- b3..b4 = **rādītā vērtība** (stipri slāpēta). Pēc aizdedzes (+15) izslēgšanas/ieslēgšanas pie 2,0 V: b3..b4 = 0x009F = 159, rādītājs uz **1/4**.
+  Tad pie 0,5 V b3..b4 krīt ļoti lēni (9F → 9A ~35 s). Bez aizdedzes cikla rādītājs praktiski nekustas.
+- Ātrais nolasījums notiek, ieslēdzot aizdedzi.
+- b0: 0F = devējs atvienots, 0C/03/00 = dažādi stāvokļi (aizdedzes brīdī 03).
+- PWM bez RC filtra der (nolasījums ±10-20).
+
 ## Avoti
 - https://pikkupossu.1g.fi/tomi/projects/i-bus/i-bus.html (9-3 I-bus, 0x460)
 - https://github.com/kveilands/BlueSaab/blob/master/SaabCan.h (0x290 stūres pogas, 0x6A1 IHU statuss)
